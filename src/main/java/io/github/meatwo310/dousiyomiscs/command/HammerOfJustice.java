@@ -19,7 +19,9 @@ import net.minecraft.world.damagesource.DamageType;
 import top.theillusivec4.curios.api.CuriosApi;
 
 public class HammerOfJustice {
-    public static final String DEATH_HAMMER_OF_JUSTICE = "death.attack.jpy.hammer_of_justice";
+    public static final String DEATH_MESSAGE = "death.attack.jpy.hammer_of_justice";
+    public static final String DEATH_MESSAGE_PLAYER = "death.attack.jpy.hammer_of_justice.player";
+
     public static final ResourceKey<DamageType> HAMMER_OF_JUSTICE = ResourceKey.create(
             Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(DousiyoMiscs.MODID, "hammer_of_justice")
