@@ -76,18 +76,18 @@ repositories {
 //        dir 'libs'
 //    }
 
-//    exclusiveContent {
-//        forRepository {
-//            maven {
-//                name = "Modrinth"
-//                url = "https://api.modrinth.com/maven"
-//            }
-//        }
-//        forRepositories(fg.repository)
-//        filter {
-//            includeGroup "maven.modrinth"
-//        }
-//    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        forRepositories(fg.repository)
+        filter {
+            includeGroup "maven.modrinth"
+        }
+    }
 
     maven {
         url "https://cursemaven.com"
@@ -112,6 +112,24 @@ dependencies {
     runtimeOnly fg.deobf("curse.maven:jei-238222:6600311")
     runtimeOnly fg.deobf("curse.maven:jei-integration-265917:4999754")
     runtimeOnly fg.deobf("curse.maven:jade-324717:6855440")
+
+    // For mixins
+    implementation fg.deobf("maven.modrinth:lightmans-currency:1.20.1-2.2.5.0")
+    implementation fg.deobf("maven.modrinth:zeta:1.20.1-1.0-24")
+    implementation fg.deobf("maven.modrinth:quark:1.20.1-4.0-460")
+    runtimeOnly fg.deobf("maven.modrinth:tsuki-chat:forge-1.20.1-v1.3.2")
+
+    // For SDLink Compat
+    implementation fg.deobf("curse.maven:craterlib-867099:6347214")
+    implementation fg.deobf("curse.maven:simple-discord-link-bot-forge-fabric-spigot-541320:6362458")
+
+    // For Hammer of Justice
+    runtimeOnly fg.deobf("curse.maven:irons-spells-n-spellbooks-855414:6833927")
+    runtimeOnly fg.deobf("curse.maven:caelus-308989:5281700")
+    runtimeOnly fg.deobf("curse.maven:playeranimator-658587:4587214")
+    runtimeOnly fg.deobf("curse.maven:geckolib-388172:6789487")
+    implementation fg.deobf("curse.maven:curios-309927:6418456")
+    runtimeOnly fg.deobf("curse.maven:baubley-heart-canisters-282947:5918420")
 }
 
 mixin {
