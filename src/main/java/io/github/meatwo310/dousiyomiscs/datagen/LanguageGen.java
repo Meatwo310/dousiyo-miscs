@@ -1,7 +1,7 @@
 package io.github.meatwo310.dousiyomiscs.datagen;
 
-import io.github.meatwo310.dousiyomiscs.command.DMCommands;
 import io.github.meatwo310.dousiyomiscs.DousiyoMiscs;
+import io.github.meatwo310.dousiyomiscs.command.HammerOfJustice;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
@@ -20,7 +20,7 @@ public class LanguageGen {
 
         @Override
         protected void addTranslations() {
-            add(DMCommands.DEATH_HAMMER_OF_JUSTICE, "%1$s was struck down by the §aHammer of Justice§r");
+            add(HammerOfJustice.DEATH_HAMMER_OF_JUSTICE, "%1$s was struck down by the §aHammer of Justice§r");
         }
     }
 
@@ -30,7 +30,7 @@ public class LanguageGen {
         }
         @Override
         protected void addTranslations() {
-            add(DMCommands.DEATH_HAMMER_OF_JUSTICE, "%1$sに§a正義の鉄槌§rが下された");
+            add(HammerOfJustice.DEATH_HAMMER_OF_JUSTICE, "%1$sに§a正義の鉄槌§rが下された");
         }
     }
 }
