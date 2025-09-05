@@ -1,6 +1,5 @@
 package io.github.meatwo310.dousiyomiscs.command;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -8,8 +7,12 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
 
+@Mod.EventBusSubscriber
 public class DMCommands {
     private static final Logger LOGGER = LogUtils.getLogger();
     static final Component PLACEHOLDER = Component.empty().append(Component
@@ -17,7 +20,9 @@ public class DMCommands {
             .withStyle(ChatFormatting.YELLOW)
     );
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    @SubscribeEvent
+    public static void registerCommands(RegisterCommandsEvent event) {
+        var dispatcher = event.getDispatcher();
         ChatPrefixSuffix.register(dispatcher);
         HammerOfJustice.register(dispatcher);
     }

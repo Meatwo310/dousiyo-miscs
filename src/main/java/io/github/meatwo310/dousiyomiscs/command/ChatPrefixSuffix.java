@@ -15,6 +15,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -104,6 +105,17 @@ public class ChatPrefixSuffix {
         // enum経由でConfigの更新処理を呼び出す
         type.configSetter.accept(playersObject.toString());
 
+        MutableComponent result = getResult(type, oldSetting, newSetting);
+        ctx.getSource().sendSuccess(() -> DMCommands.PLACEHOLDER.copy()
+                        .append(player == null ? Component.literal(playerName) : player.getDisplayName())
+                        .append(result),
+                true // notify to all OPs
+        );
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static @NotNull MutableComponent getResult(SettingType type, String oldSetting, String newSetting) {
         MutableComponent result;
         if (oldSetting.isEmpty() && newSetting.isEmpty()) {
             result = Component.literal("の" + type.name + "は設定されていません");
@@ -116,13 +128,7 @@ public class ChatPrefixSuffix {
         } else {
             result = Component.literal("の" + type.name + "「" + oldSetting + "」を「" + newSetting + "」に変更しました");
         }
-        ctx.getSource().sendSuccess(() -> DMCommands.PLACEHOLDER.copy()
-                        .append(player == null ? Component.literal(playerName) : player.getDisplayName())
-                        .append(result),
-                true // notify to all OPs
-        );
-
-        return Command.SINGLE_SUCCESS;
+        return result;
     }
 
     /**
