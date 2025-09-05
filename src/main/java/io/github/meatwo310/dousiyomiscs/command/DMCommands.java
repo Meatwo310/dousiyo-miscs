@@ -29,7 +29,7 @@ public class DMCommands {
      * @param commandFunc 実行する実際のコマンド関数
      * @return コマンド実行結果
      */
-    static int executeCommand(CommandContext<CommandSourceStack> ctx, CommandExecutor commandFunc) throws CommandSyntaxException {
+    static int exec(CommandContext<CommandSourceStack> ctx, CommandExecutor commandFunc) throws CommandSyntaxException {
         try {
             return commandFunc.execute(ctx);
         } catch (Exception e) {

@@ -16,52 +16,59 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
-import javax.annotation.Nullable;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ChatPrefixSuffix {
+    /**
+     * PrefixとSuffixのコマンドをまとめて登録します。
+     * @param dispatcher コマンドディスパッチャー
+     */
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("suffix")
-                .requires(stack -> stack.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("online")
-                        .then(Commands.argument("player", EntityArgument.player())
-                                .then(Commands.argument("suffix", StringArgumentType.string())
-                                        .executes(ctx -> DMCommands.executeCommand(ctx, ChatPrefixSuffix::setSuffixOnline))
-                                )
-                                .executes(ctx -> DMCommands.executeCommand(ctx, ChatPrefixSuffix::getSuffixOnline))
-                        )
-                )
-                .then(Commands.literal("offline")
-                        .then(Commands.argument("playerName", StringArgumentType.string())
-                                .then(Commands.argument("suffix", StringArgumentType.string())
-                                        .executes(ctx -> DMCommands.executeCommand(ctx, ChatPrefixSuffix::setSuffixOffline))
-                                )
-                                .executes(ctx -> DMCommands.executeCommand(ctx, ChatPrefixSuffix::getSuffixOffline))
-                        )
-                )
-        );
+        for (SettingType type : SettingType.values()) {
+            dispatcher.register(Commands.literal(type.name)
+                    .requires(stack -> stack.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                    .then(Commands.literal("online")
+                            .then(Commands.argument("player", EntityArgument.player())
+                                    .then(Commands.argument(type.name, StringArgumentType.string())
+                                            .executes(ctx -> DMCommands.exec(ctx, c -> setSetting(c, type, true)))
+                                    )
+                                    .executes(ctx -> DMCommands.exec(ctx, c -> getSetting(c, type, true)))
+                            )
+                    )
+                    .then(Commands.literal("offline")
+                            .then(Commands.argument("playerName", StringArgumentType.string())
+                                    .then(Commands.argument(type.name, StringArgumentType.string())
+                                            .executes(ctx -> DMCommands.exec(ctx, c -> setSetting(c, type, false)))
+                                    )
+                                    .executes(ctx -> DMCommands.exec(ctx, c -> getSetting(c, type, false)))
+                            )
+                    )
+            );
+        }
     }
 
-    static int getSuffixOnline(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-        String playerName = player.getName().getString();
-        return getSuffix(ctx, player, playerName);
-    }
+    /**
+     * プレイヤーの設定（Prefix/Suffix）を取得する共通処理
+     * @param ctx コマンドコンテキスト
+     * @param type 設定タイプ
+     * @param isOnline オンラインプレイヤーかどうか
+     * @return コマンド実行結果
+     * @throws CommandSyntaxException 構文エラー
+     */
+    private static int getSetting(CommandContext<CommandSourceStack> ctx, SettingType type, boolean isOnline) throws CommandSyntaxException {
+        ServerPlayer player = isOnline ? EntityArgument.getPlayer(ctx, "player") : null;
+        String playerName = isOnline ? player.getName().getString() : StringArgumentType.getString(ctx, "playerName");
 
-    static int getSuffixOffline(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        String playerName = StringArgumentType.getString(ctx, "playerName");
-        return getSuffix(ctx, null, playerName);
-    }
-
-    private static int getSuffix(CommandContext<CommandSourceStack> ctx, @Nullable ServerPlayer player, String playerName) {
-        JsonObject suffixPlayersObject = ServerConfig.getSuffixPlayers();
-        JsonElement suffixNullable = suffixPlayersObject.get(playerName);
-        String suffix = suffixNullable == null ? null : suffixNullable.getAsString();
+        JsonObject playersObject = type.playersObjectSupplier.get();
+        JsonElement settingNullable = playersObject.get(playerName);
+        String setting = settingNullable == null ? null : settingNullable.getAsString();
 
         MutableComponent result;
-        if (suffix == null) {
-            result = Component.literal("のsuffixは設定されていません");
+        if (setting == null) {
+            result = Component.literal("の" + type.name + "は設定されていません");
         } else {
-            result = Component.literal("のsuffixは「" + suffix + "」です");
+            result = Component.literal("の" + type.name + "は「" + setting + "」です");
         }
         ctx.getSource().sendSuccess(() -> DMCommands.PLACEHOLDER.copy()
                         .append(player == null ? Component.literal(playerName) : player.getDisplayName())
@@ -71,44 +78,43 @@ public class ChatPrefixSuffix {
         return Command.SINGLE_SUCCESS;
     }
 
-    static int setSuffixOnline(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
-        String playerName = player.getName().getString();
-        String newSuffix = StringArgumentType.getString(ctx, "suffix");
-        return setSuffix(ctx, player, playerName, newSuffix);
-    }
+    /**
+     * プレイヤーの設定（Prefix/Suffix）を設定する共通処理
+     * @param ctx コマンドコンテキスト
+     * @param type 設定タイプ
+     * @param isOnline オンラインプレイヤーかどうか
+     * @return コマンド実行結果
+     * @throws CommandSyntaxException 構文エラー
+     */
+    private static int setSetting(CommandContext<CommandSourceStack> ctx, SettingType type, boolean isOnline) throws CommandSyntaxException {
+        ServerPlayer player = isOnline ? EntityArgument.getPlayer(ctx, "player") : null;
+        String playerName = isOnline ? player.getName().getString() : StringArgumentType.getString(ctx, "playerName");
+        String newSetting = StringArgumentType.getString(ctx, type.name);
 
-    static int setSuffixOffline(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        String playerName = StringArgumentType.getString(ctx, "playerName");
-        String newSuffix = StringArgumentType.getString(ctx, "suffix");
-        return setSuffix(ctx, null, playerName, newSuffix);
-    }
+        JsonObject playersObject = type.playersObjectSupplier.get();
+        JsonElement oldSettingNullable = playersObject.get(playerName);
+        String oldSetting = oldSettingNullable == null ? "" : oldSettingNullable.getAsString();
 
-    private static int setSuffix(CommandContext<CommandSourceStack> ctx, @Nullable ServerPlayer player, String playerName, String newSuffix) {
-        JsonObject suffixPlayersObject = ServerConfig.getSuffixPlayers();
-        JsonElement oldSuffixNullable = suffixPlayersObject.get(playerName);
-        String oldSuffix = oldSuffixNullable == null ? "" : oldSuffixNullable.getAsString();
-
-        if (newSuffix.isEmpty()) {
-            suffixPlayersObject.remove(playerName);
-        } else if (oldSuffix.isEmpty()) {
-            suffixPlayersObject.add(playerName, new JsonPrimitive(newSuffix));
+        if (newSetting.isEmpty()) {
+            playersObject.remove(playerName);
         } else {
-            suffixPlayersObject.add(playerName, new JsonPrimitive(newSuffix));
+            playersObject.add(playerName, new JsonPrimitive(newSetting));
         }
-        ServerConfig.SUFFIX_PLAYERS.set(suffixPlayersObject.toString());
+
+        // enum経由でConfigの更新処理を呼び出す
+        type.configSetter.accept(playersObject.toString());
 
         MutableComponent result;
-        if (oldSuffix.isEmpty() && newSuffix.isEmpty()) {
-            result = Component.literal("のsuffixは設定されていません");
-        } else if (oldSuffix.equals(newSuffix)) {
-            result = Component.literal("のsuffixは「" + newSuffix + "」のまま変更されませんでした");
-        } else if (newSuffix.isEmpty()) {
-            result = Component.literal("のsuffix「" + oldSuffix + "」は削除されました");
-        } else if (oldSuffix.isEmpty()) {
-            result = Component.literal("のsuffixを「" + newSuffix + "」に設定しました");
+        if (oldSetting.isEmpty() && newSetting.isEmpty()) {
+            result = Component.literal("の" + type.name + "は設定されていません");
+        } else if (oldSetting.equals(newSetting)) {
+            result = Component.literal("の" + type.name + "は「" + newSetting + "」のまま変更されませんでした");
+        } else if (newSetting.isEmpty()) {
+            result = Component.literal("の" + type.name + "「" + oldSetting + "」は削除されました");
+        } else if (oldSetting.isEmpty()) {
+            result = Component.literal("の" + type.name + "を「" + newSetting + "」に設定しました");
         } else {
-            result = Component.literal("のsuffix「" + oldSuffix + "」を「" + newSuffix + "」に変更しました");
+            result = Component.literal("の" + type.name + "「" + oldSetting + "」を「" + newSetting + "」に変更しました");
         }
         ctx.getSource().sendSuccess(() -> DMCommands.PLACEHOLDER.copy()
                         .append(player == null ? Component.literal(playerName) : player.getDisplayName())
@@ -117,5 +123,23 @@ public class ChatPrefixSuffix {
         );
 
         return Command.SINGLE_SUCCESS;
+    }
+
+    /**
+     * 設定の種類（Prefix/Suffix）を定義するenum
+     */
+    private enum SettingType {
+        PREFIX("prefix", ServerConfig::getPrefixPlayers, ServerConfig.PREFIX_PLAYERS::set),
+        SUFFIX("suffix", ServerConfig::getSuffixPlayers, ServerConfig.SUFFIX_PLAYERS::set);
+
+        private final String name;
+        private final Supplier<JsonObject> playersObjectSupplier;
+        private final Consumer<String> configSetter;
+
+        SettingType(String name, Supplier<JsonObject> playersObjectSupplier, Consumer<String> configSetter) {
+            this.name = name;
+            this.playersObjectSupplier = playersObjectSupplier;
+            this.configSetter = configSetter;
+        }
     }
 }

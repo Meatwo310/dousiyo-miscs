@@ -7,6 +7,8 @@ import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.ForgeConfigSpec;
 import org.slf4j.Logger;
 
+import java.util.List;
+
 public class ServerConfig {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
@@ -14,6 +16,9 @@ public class ServerConfig {
     public static final ForgeConfigSpec.ConfigValue<String> SUFFIX_PLAYERS = BUILDER
             .comment("JSON-formatted list of players and their suffixes. Format: {\"playerName\": \"suffix\"}")
             .define("suffixPlayers", "{}", ServerConfig::validate);
+    public static final ForgeConfigSpec.ConfigValue<String> PREFIX_PLAYERS = BUILDER
+            .comment("JSON-formatted list of players and their prefixes. Format: {\"playerName\": \"prefix\"}")
+            .define("prefixPlayers", "{}", ServerConfig::validate);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
@@ -33,17 +38,25 @@ public class ServerConfig {
         }
     }
 
-    public static JsonObject getSuffixPlayers() {
-        String jsonString = SUFFIX_PLAYERS.get();
-        if (jsonString == null || jsonString.isEmpty()) {
-            return new JsonObject();
-        }
+    private static JsonObject getPlayersConfig(ForgeConfigSpec.ConfigValue<String> configValue) {
+        String jsonString = configValue.get();
 
-        try {
-            return JsonParser.parseString(jsonString).getAsJsonObject();
-        } catch (JsonSyntaxException e) {
-            LOGGER.error("Invalid JSON format for suffixPlayers config: {}", jsonString, e);
-            return new JsonObject();
+        if (jsonString != null && !jsonString.isEmpty()) {
+            try {
+                return JsonParser.parseString(jsonString).getAsJsonObject();
+            } catch (JsonSyntaxException e) {
+                List<String> path = configValue.getPath();
+                LOGGER.error("Invalid JSON format for {} config: {}", path.get(path.size() - 1), jsonString, e);
+            }
         }
+        return new JsonObject();
+    }
+
+    public static JsonObject getSuffixPlayers() {
+        return getPlayersConfig(SUFFIX_PLAYERS);
+    }
+
+    public static JsonObject getPrefixPlayers() {
+        return getPlayersConfig(PREFIX_PLAYERS);
     }
 }

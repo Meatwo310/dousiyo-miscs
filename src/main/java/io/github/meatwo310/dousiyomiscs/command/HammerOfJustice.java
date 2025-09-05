@@ -31,7 +31,7 @@ public class HammerOfJustice {
         dispatcher.register(Commands.literal("hammer")
                 .requires(stack -> stack.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("player", EntityArgument.player())
-                        .executes(ctx -> DMCommands.executeCommand(ctx, HammerOfJustice::hammer))
+                        .executes(ctx -> DMCommands.exec(ctx, HammerOfJustice::hammer))
                 )
         );
     }
